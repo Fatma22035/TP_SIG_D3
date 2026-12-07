@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Partie 2 : Où sont les opportunités ? Un récit interactif</title>
+<style>
+  :root { --encre: #1d2433; --gris: #5b6372; --trait: #d9dce2; --accent: #c2410c; --fond-info: #f2f5fa; --alerte: #9a3412; --alerte-fond: #fff4ed; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; max-width: 1180px; padding: 16px; color: var(--encre); background: #fff; }
+  h1 { font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1.2; margin: 10px 0 6px; }
+  h2 { font-size: 1.2rem; margin: 28px 0 6px; }
+  h2 .num { color: var(--accent); margin-right: 6px; }
+  h3 { font-size: 1rem; margin: 6px 0; }
+  p { margin: 6px 0 10px; max-width: 78ch; }
+  .chapeau { font-size: 1.08rem; color: #333a48; }
+  #etat { background: #eef6f0; border: 1px solid #24563a; color: #24563a; padding: 6px 12px; border-radius: 6px; font-size: 14px; }
+  #erreur { display: none; background: var(--alerte-fond); border: 2px solid var(--alerte); padding: 12px; border-radius: 6px; }
+  .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0; }
+  .chiffre { background: var(--fond-info); border-radius: 6px; padding: 10px 12px; }
+  .chiffre b { display: block; font-size: 1.6rem; line-height: 1.1; }
+  .chiffre span { font-size: 14px; color: var(--gris); }
+  .encadre { background: var(--fond-info); border-left: 4px solid #3b6aa0; padding: 8px 12px; border-radius: 4px; max-width: 85ch; font-size: 15px; }
+  .encadre.alerte { background: var(--alerte-fond); border-left-color: var(--alerte); }
+  .commandes { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 10px 0; padding: 8px 12px; border: 1px solid var(--trait); border-radius: 6px; font-size: 15px; }
+  .commandes fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .commandes legend { float: left; font-weight: 600; margin-right: 6px; padding: 0; }
+  .commandes label.off { color: #a0a6b0; }
+  .vues { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 820px) { .vues { grid-template-columns: 1fr; } }
+  svg { display: block; width: 100%; height: auto; }
+  #titre-vues { font-size: 1.1rem; margin: 6px 0 0; }
+  #avertissement { display: none; }
+  .wilaya { stroke: #fff; stroke-width: 0.8; cursor: pointer; }
+  .wilaya.estompe { fill-opacity: 0.35; }
+  .cercle { stroke: #fff; stroke-width: 1; cursor: pointer; fill-opacity: 0.9; }
+  .survol { stroke: #111 !important; stroke-width: 2.5 !important; }
+  .choisi { stroke: var(--accent) !important; stroke-width: 3 !important; }
+  .barre { cursor: pointer; }
+  .barre rect.fond-barre { fill: transparent; }
+  .barre text { font-size: 12px; fill: var(--encre); }
+  .barre .val { font-weight: 700; }
+  .ref line { stroke: var(--encre); stroke-dasharray: 4 3; }
+  .ref text { font-size: 11px; fill: var(--encre); }
+  .axe text { font-size: 11px; fill: var(--gris); }
+  .axe path, .axe line { stroke: #b8bdc6; }
+  .etiquette { font-size: 11px; fill: var(--encre); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .annot { font-size: 12px; fill: var(--encre); }
+  .annot-trait { stroke: var(--gris); fill: none; }
+  .leg-texte { font-size: 12px; fill: var(--encre); }
+  .leg-titre { font-size: 12px; font-weight: 700; fill: var(--encre); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  #infobulle { position: absolute; pointer-events: none; opacity: 0; background: #fff; border: 1px solid #9aa0ab; padding: 6px 9px; border-radius: 4px; font-size: 14px; max-width: 290px; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 10; }
+  table.comparaison { border-collapse: collapse; font-size: 14px; width: 100%; max-width: 760px; font-variant-numeric: tabular-nums; }
+  table.comparaison th, table.comparaison td { border-bottom: 1px solid var(--trait); padding: 4px 8px; text-align: right; }
+  table.comparaison th:first-child, table.comparaison td:first-child { text-align: left; }
+  table.comparaison thead th { border-bottom: 2px solid var(--encre); }
+  button { font: inherit; font-size: 14px; padding: 3px 10px; cursor: pointer; }
+  .petit { font-size: 13px; color: var(--gris); }
+  footer { margin-top: 28px; border-top: 1px solid var(--trait); padding-top: 10px; font-size: 13px; color: var(--gris); }
+</style>
+</head>
+<body>
+<main>
+  <!-- 1. Question -->
+  <h1>Où sont les opportunités&#8239;? Avoir un emploi est plus fréquent dans le nord-ouest minier et portuaire qu'à Nouakchott Nord et Sud</h1>
+  <p class="chapeau">En 2023, 36,2&nbsp;% des Mauritaniens de 14 à 64 ans déclarent un emploi. Ce taux dépasse 43&nbsp;% à Inchiri, Tiris Zemmour, Dakhlet Nouadhibou et Nouakchott Ouest, mais reste sous la moyenne à Nouakchott Nord et Sud, où vivent pourtant 28&nbsp;% des 14-64 ans du pays.</p>
+  <p id="etat" role="status">Chargement…</p>
+  <div id="erreur" role="alert"></div>
+
+  <!-- 2. Contexte -->
+  <h2><span class="num">1</span>Contexte&nbsp;: trois taux à ne pas confondre</h2>
+  <div class="chiffres" id="chiffres"></div>
+  <p class="encadre"><b>Activité</b> = actifs (en emploi + chômeurs) ÷ 14-64 ans. <b>Occupation</b> = en emploi ÷ 14-64 ans. <b>Chômage</b> = chômeurs ÷ actifs seulement. Un chômage bas peut venir d'un marché du travail solide… ou de beaucoup de personnes qui ne cherchent pas d'emploi. C'est pourquoi la page s'ouvre sur le taux d'occupation.</p>
+
+  <!-- 3-4. Première observation et exploration -->
+  <h2><span class="num">2</span>Observation et exploration&nbsp;: la carte et le classement</h2>
+  <p>Survolez (ou parcourez au clavier avec Tab) une wilaya&nbsp;; cliquez (ou Entrée) pour en choisir deux et les comparer.</p>
+  <form class="commandes" id="commandes" onsubmit="return false">
+    <fieldset>
+      <legend>Indicateur</legend>
+      <label><input type="radio" name="indicateur" value="occupation" checked> Taux d'occupation</label>
+      <label><input type="radio" name="indicateur" value="chomage"> Taux de chômage</label>
+    </fieldset>
+    <fieldset>
+      <legend>Mesure</legend>
+      <label><input type="radio" name="mesure" value="taux" checked> Taux (%)</label>
+      <label><input type="radio" name="mesure" value="effectifs"> Effectifs (personnes)</label>
+    </fieldset>
+    <fieldset id="fs-milieu">
+      <legend>Milieu</legend>
+      <label><input type="radio" name="milieu" value="ensemble" checked> Ensemble</label>
+      <label><input type="radio" name="milieu" value="urbain"> Urbain</label>
+      <label><input type="radio" name="milieu" value="rural"> Rural</label>
+    </fieldset>
+  </form>
+  <p class="petit" id="aide-milieu"></p>
+  <h3 id="titre-vues"></h3>
+  <p class="encadre alerte" id="avertissement" role="note"></p>
+  <div class="vues">
+    <section id="vue-carte" aria-label="Carte des wilayas"></section>
+    <section id="vue-barres" aria-label="Classement des wilayas"></section>
+  </div>
+  <p class="petit" id="legende-texte"></p>
+
+  <h3>Comparer deux wilayas</h3>
+  <div id="comparaison"><p class="petit">Aucune wilaya choisie. Cliquez sur une wilaya (carte ou barre), puis sur une deuxième.</p></div>
+
+  <!-- 5. Contre-exemple -->
+  <h2><span class="num">3</span>Contre-exemple&nbsp;: être urbain, est-ce avoir plus d'emplois&#8239;?</h2>
+  <p>Ma première idée était&nbsp;: «&nbsp;les opportunités sont dans les wilayas urbaines du nord-ouest&nbsp;». Ce nuage la met à l'épreuve&nbsp;: si elle était vraie, les points devraient monter vers la droite. Chaque cercle est une wilaya, son aire est proportionnelle à sa population de 14-64 ans, sa couleur est la même que sur la carte.</p>
+  <form class="commandes" onsubmit="return false">
+    <fieldset>
+      <legend>Axe horizontal</legend>
+      <label><input type="radio" name="axex" value="urbain" checked> Part de la population urbaine</label>
+      <label><input type="radio" name="axex" value="universite"> Part de niveau université (10 ans et plus)</label>
+    </fieldset>
+  </form>
+  <h3 id="titre-nuage"></h3>
+  <section id="vue-nuage" aria-label="Nuage de points"></section>
+  <p class="encadre"><b>Ce que ce nuage ne dit pas.</b> Quinze moyennes de wilayas ne disent rien des individus (erreur écologique)&nbsp;: une wilaya plus diplômée avec plus de chômage ne prouve pas que les diplômés sont au chômage. La ville, la densité, l'âge ou le type d'emploi (salariat contre agriculture et élevage) peuvent faire varier les deux axes à la fois. Corrélation n'est pas causalité.</p>
+
+  <!-- 6. Conclusion -->
+  <h2><span class="num">4</span>Conclusion prudente</h2>
+  <p id="conclusion"></p>
+  <p class="encadre alerte"><b>Limites.</b> Données déclarées au recensement de 2023 (le taux de chômage du RGPH, 26,4&nbsp;%, n'est pas comparable aux taux BIT d'enquête, 10 à 14&nbsp;%). Une valeur par wilaya est une moyenne&nbsp;: d'autres découpages donneraient d'autres moyennes (MAUP). Rien ici ne mesure la qualité des emplois (informel, salaire, sous-emploi).</p>
+
+  <footer id="source"></footer>
+</main>
+<div id="infobulle" role="tooltip"></div>
+
+  <script>
+    if (location.protocol === "file:") {
+      const e = document.getElementById("etat");
+      e.style.cssText = "background:#fff4ed;border-color:#9a3412;color:#9a3412";
+      e.innerHTML = "<b>Ouvrez cette page avec un serveur local</b> (Live Server, ou <code>python -m http.server 8000</code> à la racine du TP), puis http://localhost:8000/starter/partie2.html.";
+    }
+  </script>
+  <script src="../lib/d3.v7.9.0.min.js"></script>
+  <script src="../lib/jenks.js"></script>
+  <script src="../lib/geo_utils.js"></script>
+  <script type="module" src="partie2.js"></script>
+</body>
+</html>
